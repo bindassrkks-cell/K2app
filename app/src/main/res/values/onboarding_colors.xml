@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="onboarding_background">#111318</color>
+    <color name="onboarding_surface">#1A1D23</color>
+    <color name="onboarding_surface_high">#242830</color>
+    <color name="onboarding_lime">#B8F34A</color>
+    <color name="onboarding_lime_text">#171B12</color>
+    <color name="onboarding_text_primary">#F7F8F5</color>
+    <color name="onboarding_text_secondary">#A6ABB2</color>
+    <color name="onboarding_outline">#353B42</color>
+    <color name="onboarding_dot_inactive">#40454A</color>
+</resources>

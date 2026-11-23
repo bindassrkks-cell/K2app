@@ -96,9 +96,8 @@ abstract class DBManager : RoomDatabase(){
         private var instance : DBManager? = null
         //if its not null return it, otherwise create db
         fun getInstance(context: Context) : DBManager {
-            return instance ?: synchronized(this){
-
-                val dbInstance = Room.databaseBuilder(
+            return instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     DBManager::class.java,
                     "Kupido2Database"
@@ -106,8 +105,7 @@ abstract class DBManager : RoomDatabase(){
                     .addTypeConverter(Converters())
                     .addMigrations(*Migrations.migrationList)
                     .build()
-                instance = dbInstance
-                dbInstance
+                    .also { instance = it }
             }
         }
 

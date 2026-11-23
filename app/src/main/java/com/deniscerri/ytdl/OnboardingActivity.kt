@@ -1,26 +1,40 @@
 package com.deniscerri.ytdl
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
+import kotlin.math.roundToInt
 
 class OnboardingActivity : AppCompatActivity() {
 
     private lateinit var viewPager: ViewPager2
-    private lateinit var btnNext: Button
+    private lateinit var btnNext: MaterialButton
     private lateinit var dotsIndicator: LinearLayout
+    private lateinit var onboardingRoot: View
+
+    private var defaultRootBackground: Drawable? = null
+    private var defaultButtonTint: ColorStateList? = null
+    private var defaultButtonTextColor: ColorStateList? = null
+    private var defaultStatusBarColor: Int = 0
+    private var defaultNavigationBarColor: Int = 0
+    private var defaultLightStatusBars: Boolean = false
+    private var defaultLightNavigationBars: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,25 +47,34 @@ class OnboardingActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_onboarding)
 
+        onboardingRoot = findViewById(R.id.onboarding_root)
         viewPager = findViewById(R.id.view_pager)
         btnNext = findViewById(R.id.button_next)
         dotsIndicator = findViewById(R.id.dots_indicator)
+
+        defaultRootBackground = onboardingRoot.background
+        defaultButtonTint = btnNext.backgroundTintList
+        defaultButtonTextColor = btnNext.textColors
+        defaultStatusBarColor = window.statusBarColor
+        defaultNavigationBarColor = window.navigationBarColor
+        val initialInsetsController = WindowInsetsControllerCompat(window, window.decorView)
+        defaultLightStatusBars = initialInsetsController.isAppearanceLightStatusBars
+        defaultLightNavigationBars = initialInsetsController.isAppearanceLightNavigationBars
 
         viewPager.adapter = OnboardingAdapter()
         viewPager.isUserInputEnabled = false // Prevent swiping to force next button clicks
 
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                if (position == 3) {
-                    btnNext.text = "Get Started"
-                } else {
-                    btnNext.text = "Next"
-                }
+                btnNext.text = if (position == 3) "Get Started" else "Next"
+                applyPageChrome(position)
                 updateDots(position)
             }
         })
 
         setupDots()
+        applyPageChrome(viewPager.currentItem)
+        updateDots(viewPager.currentItem)
 
         btnNext.setOnClickListener {
             val currentItem = viewPager.currentItem
@@ -90,24 +113,64 @@ class OnboardingActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyPageChrome(position: Int) {
+        val isRedesignedPage = position == 0 || position == 2 || position == 3
+        if (!isRedesignedPage) {
+            defaultRootBackground?.let { onboardingRoot.background = it }
+            btnNext.backgroundTintList = defaultButtonTint
+            defaultButtonTextColor?.let { btnNext.setTextColor(it) }
+            window.statusBarColor = defaultStatusBarColor
+            window.navigationBarColor = defaultNavigationBarColor
+            val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+            insetsController.isAppearanceLightStatusBars = defaultLightStatusBars
+            insetsController.isAppearanceLightNavigationBars = defaultLightNavigationBars
+            return
+        }
+
+        val backgroundColor = ContextCompat.getColor(this, R.color.onboarding_background)
+        onboardingRoot.setBackgroundColor(backgroundColor)
+        btnNext.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, R.color.onboarding_lime)
+        )
+        btnNext.setTextColor(ContextCompat.getColor(this, R.color.onboarding_lime_text))
+        window.statusBarColor = backgroundColor
+        window.navigationBarColor = backgroundColor
+        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = false
+        insetsController.isAppearanceLightNavigationBars = false
+    }
+
     private fun setupDots() {
         val count = viewPager.adapter?.itemCount ?: 0
         dotsIndicator.removeAllViews()
+        val density = resources.displayMetrics.density
+        val dotSize = (8 * density).roundToInt()
+        val dotMargin = (5 * density).roundToInt()
         for (i in 0 until count) {
             val dot = View(this)
-            val params = LinearLayout.LayoutParams(24, 24)
-            params.setMargins(12, 0, 12, 0)
+            val params = LinearLayout.LayoutParams(dotSize, dotSize)
+            params.setMargins(dotMargin, 0, dotMargin, 0)
             dot.layoutParams = params
             dot.setBackgroundResource(R.drawable.circle)
-            dot.alpha = if (i == 0) 1f else 0.3f
+            dot.contentDescription = "Step ${i + 1}"
             dotsIndicator.addView(dot)
         }
     }
 
     private fun updateDots(position: Int) {
         val count = dotsIndicator.childCount
+        val isRedesignedPage = position == 0 || position == 2 || position == 3
         for (i in 0 until count) {
-            dotsIndicator.getChildAt(i).alpha = if (i == position) 1f else 0.3f
+            val dot = dotsIndicator.getChildAt(i)
+            val isSelected = i == position
+            dot.alpha = if (isSelected) 1f else 0.72f
+            dot.isSelected = isSelected
+            dot.backgroundTintList = if (isRedesignedPage) {
+                val colorRes = if (isSelected) R.color.onboarding_lime else R.color.onboarding_dot_inactive
+                ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
+            } else {
+                null
+            }
         }
     }
 
@@ -130,9 +193,14 @@ class OnboardingActivity : AppCompatActivity() {
                 val spinner = holder.itemView.findViewById<AutoCompleteTextView>(R.id.spinner_language)
                 if (spinner != null && spinner.adapter == null) {
                     val languages = arrayOf("English", "Bengali", "Tamil", "Hindi", "Spanish", "French")
-                    val adapter = ArrayAdapter(holder.itemView.context, android.R.layout.simple_list_item_1, languages)
+                    val adapter = ArrayAdapter(
+                        holder.itemView.context,
+                        R.layout.item_onboarding_language,
+                        android.R.id.text1,
+                        languages
+                    )
                     spinner.setAdapter(adapter)
-                    // Set default value without triggering dropdown
+                    // Set default value without triggering the dropdown.
                     spinner.setText("English", false)
                 }
             }
