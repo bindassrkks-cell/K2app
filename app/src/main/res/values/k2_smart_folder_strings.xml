@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library">Library</string>
+    <string name="smart_folders_title">Video Library</string>
+    <string name="smart_folders_subtitle">Your analyzed links, organized into easy-to-download folders.</string>
+    <string name="smart_folders_recent">Recent folders</string>
+    <string name="smart_folders_empty_title">Your library is ready</string>
+    <string name="smart_folders_empty_body">Scan a site or video URL. K2App will save discovered videos into Smart Folders of up to 10 items.</string>
+    <string name="smart_folder">Smart Folder</string>
+    <string name="smart_folder_thumbnail">Smart Folder thumbnail</string>
+    <string name="video_thumbnail">Video thumbnail</string>
+    <string name="scan_a_url">Scan a URL</string>
+    <string name="view_all">View all</string>
+    <string name="download_folder">Download folder</string>
+    <string name="download_folder_count">Download folder · %1$d videos</string>
+    <string name="folder_video_count">%1$d videos</string>
+    <string name="folder_video_count_with_cap">%1$d videos · max 10</string>
+    <string name="folder_count">%1$d folders</string>
+    <string name="folder_download_preparing">Preparing folder…</string>
+    <string name="folder_download_failed">Could not prepare this folder. Please try again.</string>
+    <string name="folder_unavailable">This Smart Folder is no longer available.</string>
+    <string name="download_history">Download history</string>
+    <string name="folder_created_at">Scanned %1$s</string>
+    <string name="analyze_url">Analyze URL</string>
+    <string name="enter_media_url">Enter a site or video URL</string>
+    <string name="smart_folders_settings">Smart Folders</string>
+    <string name="smart_folders_settings_summary">Keep scan snapshots grouped into folders of up to 10 videos.</string>
+    <string name="clear_smart_folders">Clear Smart Folders</string>
+    <string name="clear_smart_folders_summary">Remove saved folder snapshots from this device.</string>
+    <string name="clear_smart_folders_confirm">This removes all saved Smart Folders from this device. Download history and queued downloads are not affected.</string>
+    <string name="smart_folders_cleared">Smart Folders cleared.</string>
+</resources>

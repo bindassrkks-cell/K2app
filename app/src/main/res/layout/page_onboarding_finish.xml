@@ -3,32 +3,92 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/onboarding_background"
     android:orientation="vertical"
-    android:padding="32dp"
-    android:gravity="center">
-
-    <ImageView
-        android:layout_width="160dp"
-        android:layout_height="160dp"
-        android:src="@drawable/logo_circular"
-        android:scaleType="fitCenter"
-        android:layout_marginBottom="48dp"/>
+    android:paddingStart="28dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="28dp"
+    android:paddingBottom="8dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="You're all set!"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp" />
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:text="K2App"
+        android:textColor="@color/onboarding_text_primary"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <FrameLayout
+        android:layout_width="220dp"
+        android:layout_height="248dp"
+        android:layout_gravity="center_horizontal">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:layout_gravity="top|center_horizontal"
+            app:cardBackgroundColor="@color/onboarding_lime"
+            app:cardCornerRadius="74dp"
+            app:cardElevation="0dp">
+
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_check"
+                app:tint="@color/onboarding_lime_text" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="bottom|center_horizontal"
+            app:cardBackgroundColor="@color/onboarding_surface"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/onboarding_outline"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_play"
+                app:tint="@color/onboarding_lime" />
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Enjoy your favorite media seamlessly."
-        android:textSize="18sp"
+        android:layout_marginTop="24dp"
         android:gravity="center"
-        android:alpha="0.8"
-        android:layout_marginBottom="24dp" />
+        android:text="You're all set!"
+        android:textColor="@color/onboarding_text_primary"
+        android:textSize="32sp"
+        android:textStyle="bold" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
+        android:text="Enjoy your favorite media seamlessly."
+        android:textColor="@color/onboarding_text_secondary"
+        android:textSize="17sp" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 </LinearLayout>

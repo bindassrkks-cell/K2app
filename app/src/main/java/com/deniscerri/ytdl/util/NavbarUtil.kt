@@ -24,6 +24,8 @@ object NavbarUtil {
 
     private var navItems = mapOf(
         "Home" to R.id.homeFragment,
+        "Library" to R.id.smartFoldersFragment,
+        "Downloads" to R.id.historyFragment,
         "History" to R.id.historyFragment,
         "Queue" to R.id.downloadQueueMainFragment,
         "Terminal" to R.id.terminalActivity,
@@ -81,7 +83,7 @@ object NavbarUtil {
 
     private fun getNavBarPrefs(): List<String> {
         return settings
-            .getString("navigation_bar", "0,1,2,-3,-4")!!
+            .getString("navigation_bar", "0,1,2,3,-4,-5")!!
             .split(",")
     }
 

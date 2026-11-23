@@ -176,7 +176,11 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         uiState.update { it.copy(processing = false) }
     }
 
-    private suspend fun parseQueriesImpl(inputQueries: List<String>, onResult: (list: List<ResultItem?>) -> Unit) {
+    private suspend fun parseQueriesImpl(
+        inputQueries: List<String>,
+        onResult: (list: List<ResultItem?>) -> Unit,
+        onSourceResult: (suspend (source: String, list: List<ResultItem?>) -> Unit)? = null
+    ) {
         if (inputQueries.size > 1){
             repository.itemCount.value = inputQueries.size
         }
@@ -194,6 +198,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                             try {
                                 val results = repository.getResultsFromSource(inputQuery, resetResults)
                                 synchronized(res) { res.addAll(results) }
+                                onSourceResult?.invoke(inputQuery, results)
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
                                 if (isActive) {
@@ -219,16 +224,30 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         }
     }
 
-    suspend fun parseQueries(inputQueries: List<String>, onResult: (list: List<ResultItem?>) -> Unit) {
+    private fun startParsingQueries(
+        inputQueries: List<String>,
+        onResult: (list: List<ResultItem?>) -> Unit,
+        onSourceResult: (suspend (source: String, list: List<ResultItem?>) -> Unit)?
+    ) {
         if (parsingQueries == null || parsingQueries?.isCancelled == true || parsingQueries?.isCompleted == true) {
             parsingQueries = viewModelScope.launch(Dispatchers.IO) {
-                parseQueriesImpl(inputQueries) {
-                    onResult(it)
-                }
+                parseQueriesImpl(inputQueries, onResult, onSourceResult)
             }
         }else{
             onResult(listOf())
         }
+    }
+
+    suspend fun parseQueries(inputQueries: List<String>, onResult: (list: List<ResultItem?>) -> Unit) {
+        startParsingQueries(inputQueries, onResult, null)
+    }
+
+    suspend fun parseQueriesWithSources(
+        inputQueries: List<String>,
+        onResult: (list: List<ResultItem?>) -> Unit,
+        onSourceResult: suspend (source: String, list: List<ResultItem?>) -> Unit
+    ) {
+        startParsingQueries(inputQueries, onResult, onSourceResult)
     }
 
     private fun isForegrounded(): Boolean {
@@ -308,11 +327,11 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         updateResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 updatingData.value = true
-                parseQueriesImpl(listOf(res.url)) { result ->
+                parseQueriesImpl(inputQueries = listOf(res.url), onResult = { result ->
                     if (isActive) {
                         updateResultData.value = result
                     }
-                }
+                })
             } catch (e: CancellationException) {
             } finally {
                 updatingData.emit(false)

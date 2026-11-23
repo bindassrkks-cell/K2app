@@ -5,17 +5,24 @@ import android.content.DialogInterface
 import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.edit
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.deniscerri.ytdl.R
+import com.deniscerri.ytdl.database.viewmodel.SmartFolderViewModel
 import com.deniscerri.ytdl.ui.adapter.SortableTextItemAdapter
 import com.deniscerri.ytdl.ui.more.settings.SettingModule
 import com.deniscerri.ytdl.ui.more.settings.SettingHost
+import com.deniscerri.ytdl.util.telegram.TelegramServerConnectionStore
+import com.deniscerri.ytdl.util.telegram.TelegramBotSettingsDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 import kotlin.collections.indexOf
 
 object AdvancedSettingsModule : SettingModule {
@@ -24,6 +31,31 @@ object AdvancedSettingsModule : SettingModule {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 
         when(pref.key) {
+            "telegram_bot_settings" -> {
+                val serverUrl = TelegramServerConnectionStore(context).loadUrl()
+                pref.summary = serverUrl ?: context.getString(R.string.telegram_bot_settings_summary)
+                pref.setOnPreferenceClickListener {
+                    TelegramBotSettingsDialog.show(host.getHostContext()) { host.refreshUI() }
+                    true
+                }
+            }
+            "clear_smart_folders" -> {
+                val smartFolderViewModel = ViewModelProvider(host.hostViewModelStoreOwner)[SmartFolderViewModel::class.java]
+                pref.setOnPreferenceClickListener {
+                    MaterialAlertDialogBuilder(host.getHostContext())
+                        .setTitle(R.string.clear_smart_folders)
+                        .setMessage(R.string.clear_smart_folders_confirm)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            host.hostLifecycleOwner.lifecycleScope.launch {
+                                smartFolderViewModel.deleteAll()
+                                Toast.makeText(host.getHostContext(), R.string.smart_folders_cleared, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .show()
+                    true
+                }
+            }
             "yt_player_client" -> {
                 pref.setOnPreferenceClickListener {
                     host.requestNavigate(R.id.youtubePlayerClientFragment)

@@ -3,42 +3,75 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/onboarding_background"
     android:orientation="vertical"
-    android:padding="32dp"
-    android:gravity="center">
+    android:paddingStart="28dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="28dp"
+    android:paddingBottom="8dp">
 
     <TextView
+        android:id="@+id/onboarding_brand"
         android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="K2App"
+        android:textColor="@color/onboarding_lime"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Select Language"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp" />
+        android:textColor="@color/onboarding_text_primary"
+        android:textSize="32sp"
+        android:textStyle="bold" />
 
     <TextView
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Choose your preferred language for the app:"
-        android:textSize="16sp"
-        android:gravity="center"
-        android:alpha="0.8"
-        android:layout_marginBottom="32dp" />
+        android:layout_marginTop="12dp"
+        android:lineSpacingExtra="3dp"
+        android:text="Choose your preferred language for the app."
+        android:textColor="@color/onboarding_text_secondary"
+        android:textSize="17sp" />
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/language_input_layout"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp">
+        android:layout_marginTop="30dp"
+        app:boxBackgroundMode="outline"
+        app:boxCornerRadiusBottomEnd="18dp"
+        app:boxCornerRadiusBottomStart="18dp"
+        app:boxCornerRadiusTopEnd="18dp"
+        app:boxCornerRadiusTopStart="18dp"
+        app:boxStrokeColor="@color/onboarding_lime"
+        app:boxStrokeWidth="1dp"
+        app:boxStrokeWidthFocused="2dp"
+        app:endIconTint="@color/onboarding_lime">
 
         <AutoCompleteTextView
             android:id="@+id/spinner_language"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="68dp"
+            android:dropDownHeight="wrap_content"
             android:inputType="none"
-            android:padding="16dp"
-            android:textSize="18sp"
-             />
-
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:popupBackground="@color/onboarding_surface_high"
+            android:textColor="@color/onboarding_text_primary"
+            android:textSize="19sp" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2" />
 </LinearLayout>

@@ -58,10 +58,11 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
+import com.deniscerri.ytdl.database.viewmodel.SmartFolderViewModel
 import com.deniscerri.ytdl.ui.adapter.HomeAdapter
 import com.deniscerri.ytdl.ui.adapter.SearchSuggestionsAdapter
+import com.deniscerri.ytdl.ui.smartfolders.SmartFolderAdapter
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
-import com.deniscerri.ytdl.ui.quran.QuranActivity
 import com.deniscerri.ytdl.util.Extensions.enableFastScroll
 import com.deniscerri.ytdl.util.Extensions.isURL
 import com.deniscerri.ytdl.util.NotificationUtil
@@ -77,6 +78,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.search.SearchBar
 import com.google.android.material.search.SearchView
+import java.net.URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -84,8 +86,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import java.net.URL
 
 class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggestionsAdapter.OnItemClickListener, OnClickListener {
     private var inputQueries: MutableList<String>? = null
@@ -109,6 +109,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private lateinit var downloadViewModel : DownloadViewModel
     private lateinit var historyViewModel : HistoryViewModel
     private lateinit var downloadCardViewModel : DownloadCardViewModel
+    private lateinit var smartFolderViewModel : SmartFolderViewModel
+    private lateinit var smartFolderAdapter : SmartFolderAdapter
 
     private var fragmentView: View? = null
     private var activity: Activity? = null
@@ -116,6 +118,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var fragmentContext: Context? = null
     private var layoutinflater: LayoutInflater? = null
     private var shimmerCards: ShimmerFrameLayout? = null
+    private var emptyState: View? = null
     private var searchBar: SearchBar? = null
     private var searchView: SearchView? = null
     private var providersChipGroup: ChipGroup? = null
@@ -164,6 +167,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         historyViewModel = ViewModelProvider(this)[HistoryViewModel::class.java]
         downloadCardViewModel = ViewModelProvider(requireActivity())[DownloadCardViewModel::class.java]
         resultViewModel = ViewModelProvider(requireActivity())[ResultViewModel::class.java]
+        smartFolderViewModel = ViewModelProvider(requireActivity())[SmartFolderViewModel::class.java]
 
         downloadQueue = ArrayList()
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -182,38 +186,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
         shimmerCards = view.findViewById(R.id.shimmer_results_framelayout)
-
-        // ==========================================
-        // CONNECTED FEATURES & ACTION PILLS
-        // ==========================================
-
-        // 1. Al-Quran Feature Pill
-        view.findViewById<View>(R.id.pill_quran)?.setOnClickListener {
-            startActivity(Intent(requireContext(), QuranActivity::class.java))
+        emptyState = view.findViewById(R.id.home_empty_state)
+        view.findViewById<View>(R.id.home_empty_paste)?.setOnClickListener {
+            showDirectUrlInputDialog()
+        }
+        view.findViewById<View>(R.id.home_empty_search)?.setOnClickListener {
+            searchBar?.performClick()
         }
 
-        // 2. Islamic Stream / Feed Pill
-        view.findViewById<View>(R.id.pill_history)?.setOnClickListener {
-            loadIslamicHomeContent()
-            Toast.makeText(context, "Streaming Islamic Feed...", Toast.LENGTH_SHORT).show()
-        }
-
-        // 3. Settings Icon
+        // Primary actions
         view.findViewById<ImageView>(R.id.btn_settings)?.setOnClickListener {
             openSettingsScreen()
         }
 
-        // 4. Quick Search Icon
+        // Quick search
         view.findViewById<ImageView>(R.id.btn_quick_search)?.setOnClickListener {
             searchBar?.performClick()
         }
 
-        // 5. Category Pill: Downloads
+        // Downloads shortcut
         view.findViewById<View>(R.id.pill_downloads)?.setOnClickListener {
             openDownloadsScreen()
         }
 
-        // 6. Category Pill: Paste URL / Input Dialog
+        // Paste a URL
         view.findViewById<View>(R.id.pill_input_url)?.setOnClickListener {
             showDirectUrlInputDialog()
         }
@@ -221,9 +217,33 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         // Recycler View Setup
         homeAdapter = HomeAdapter(this, requireActivity())
         recyclerView = view.findViewById(R.id.recyclerViewHome)
-        recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        recyclerView?.layoutManager = GridLayoutManager(context, responsiveHomeSpanCount())
         recyclerView?.adapter = homeAdapter
         recyclerView?.enableFastScroll()
+
+        val recentFoldersSection = view.findViewById<View>(R.id.home_smart_folders_section)
+        val recentFoldersRecycler = view.findViewById<RecyclerView>(R.id.home_smart_folders_recycler)
+        smartFolderAdapter = SmartFolderAdapter(R.layout.item_smart_folder_horizontal) { folder ->
+            if (findNavController().currentDestination?.id == R.id.homeFragment) {
+                findNavController().navigate(
+                    R.id.smartFolderDetailFragment,
+                    bundleOf("folderId" to folder.id)
+                )
+            }
+        }
+        recentFoldersRecycler.layoutManager = LinearLayoutManager(context, RecyclerView.HORIZONTAL, false)
+        recentFoldersRecycler.adapter = smartFolderAdapter
+        view.findViewById<View>(R.id.home_smart_folders_view_all).setOnClickListener {
+            if (findNavController().currentDestination?.id == R.id.homeFragment) {
+                findNavController().navigate(R.id.smartFoldersFragment)
+            }
+        }
+        lifecycleScope.launch {
+            smartFolderViewModel.folders.collectLatest { folders ->
+                smartFolderAdapter.submitList(folders.take(6))
+                recentFoldersSection.isVisible = folders.isNotEmpty()
+            }
+        }
 
         searchSuggestionsAdapter = SearchSuggestionsAdapter(this, requireActivity())
         searchSuggestionsRecyclerView = view.findViewById(R.id.search_suggestions_recycler)
@@ -246,6 +266,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 val firstResult = resultViewModel.firstResult.value
 
                 progressBar.isVisible = loadingItems && size > 0
+                updateHomeState(size)
                 if (resultViewModel.repository.itemCount.value > 1 || resultViewModel.repository.itemCount.value == -1) {
                     showDownloadAllFab = size > 1 && firstResult?.playlistTitle?.isNotEmpty() == true && !loadingItems
                     downloadAllFab?.isVisible = showDownloadAllFab
@@ -298,7 +319,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         if (inputQueries != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 resultViewModel.deleteAll()
-                resultViewModel.parseQueries(inputQueries!!) {}
+                parseAndSaveSources(inputQueries!!.toList())
                 inputQueries = null
             }
         }
@@ -360,6 +381,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
                 loadingItems = res.processing
                 progressBar.isVisible = loadingItems && totalCount > 0
+                updateHomeState(totalCount)
                 if (res.processing) {
                     recyclerView?.setPadding(0, 0, 0, 0)
                     shimmerCards?.startShimmer()
@@ -389,33 +411,16 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
-    // ==========================================
-    // ISLAMIC CONTENT LOADER
-    // ==========================================
-    private fun loadIslamicHomeContent() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val jsonUrl = "https://raw.githubusercontent.com/Bindassrkks/K2app/main/data.json"
-                val text = URL(jsonUrl).readText()
-                val jsonArray = JSONArray(text)
-                val urls = mutableListOf<String>()
-                for (i in 0 until jsonArray.length()) {
-                    val obj = jsonArray.getJSONObject(i)
-                    val url = obj.optString("url")
-                    if (url.isNotEmpty()) urls.add(url)
-                }
-
-                if (urls.isNotEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        resultViewModel.deleteAll()
-                        resultViewModel.parseQueries(urls) {}
-                    }
-                } else {
-                    withContext(Dispatchers.Main) { resultViewModel.checkTrending() }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) { resultViewModel.checkTrending() }
-            }
+    private fun updateHomeState(count: Int) {
+        emptyState?.isVisible = !loadingItems && count == 0
+    }
+    private fun responsiveHomeSpanCount(): Int {
+        val widthDp = resources.configuration.screenWidthDp
+        return when {
+            widthDp >= 840 -> 4
+            widthDp >= 600 -> 3
+            widthDp >= 420 -> 2
+            else -> resources.getInteger(R.integer.grid_size)
         }
     }
 
@@ -449,15 +454,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     private fun showDirectUrlInputDialog() {
         val input = EditText(requireContext()).apply {
-            hint = "https://youtube.com/watch?v=..."
+            hint = getString(R.string.enter_media_url)
             setPadding(40, 30, 40, 30)
             checkClipboard()?.firstOrNull()?.let { setText(it) }
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Enter Media URL")
+            .setTitle(R.string.analyze_url)
             .setView(input)
-            .setPositiveButton("Download") { _, _ ->
+            .setPositiveButton(R.string.analyze_url) { _, _ ->
                 val enteredUrl = input.text.toString().trim()
                 if (enteredUrl.isNotEmpty()) {
                     searchBar?.setText(enteredUrl)
@@ -721,31 +726,47 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     private fun startSearch() {
+        val queries = queryList.toList()
         lifecycleScope.launch(Dispatchers.IO) {
             resultViewModel.deleteAll()
-            if (sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command") {
-                if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()) {
+            if (queries.any { it.isURL() }) {
+                parseAndSaveSources(queries)
+            } else if (sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command") {
+                if (queries.size == 1 && Patterns.WEB_URL.matcher(queries.first()).matches()) {
                     if (sharedPreferences!!.getBoolean("download_card", true)) {
                         withContext(Dispatchers.Main) {
                             showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                                resultItem = downloadViewModel.createEmptyResultItem(queries.first()),
                                 type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                             )
                         }
                     } else {
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            result = downloadViewModel.createEmptyResultItem(queries.first()),
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                         )
                         downloadViewModel.queueDownloads(listOf(downloadItem))
                     }
                 } else {
-                    resultViewModel.parseQueries(queryList) {}
+                    resultViewModel.parseQueries(queries) {}
                 }
             } else {
-                resultViewModel.parseQueries(queryList) {}
+                resultViewModel.parseQueries(queries) {}
             }
         }
+    }
+
+    private suspend fun parseAndSaveSources(queries: List<String>) {
+        resultViewModel.parseQueriesWithSources(
+            queries,
+            onResult = {},
+            onSourceResult = { source, results ->
+                if (source.isURL() && sharedPreferences?.getBoolean("smart_folders_enabled", true) != false) {
+                    val snapshots = results.filterNotNull().distinctBy { it.url }
+                    smartFolderViewModel.replaceForSource(source, snapshots)
+                }
+            }
+        )
     }
 
     fun scrollToTop() {

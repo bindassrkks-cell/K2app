@@ -110,6 +110,30 @@
             android:title="@string/use_original_url_playlist" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/smart_folders_title">
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preferece_material_switch"
+            android:defaultValue="true"
+            android:icon="@drawable/ic_library"
+            android:key="smart_folders_enabled"
+            android:summary="@string/smart_folders_settings_summary"
+            android:title="@string/smart_folders_title" />
+
+        <Preference
+            android:icon="@drawable/ic_folder_delete"
+            android:key="clear_smart_folders"
+            android:summary="@string/clear_smart_folders_summary"
+            android:title="@string/clear_smart_folders" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Integrations">
+        <Preference
+            android:icon="@drawable/ic_link"
+            android:key="telegram_bot_settings"
+            android:summary="@string/telegram_bot_settings_summary"
+            android:title="@string/telegram_bot_settings" />
+    </PreferenceCategory>
+
     <Preference
         app:allowDividerAbove="true"
         app:icon="@drawable/baseline_reset_tv_24"

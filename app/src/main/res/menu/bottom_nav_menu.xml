@@ -1,25 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android" android:theme="@style/BaseTheme">
 
-    <item android:title="@string/home"
+    <item
+        android:id="@+id/homeFragment"
         android:icon="@drawable/ic_home"
-        android:id="@+id/homeFragment"/>
+        android:title="@string/home" />
 
-    <item android:title="@string/downloads"
+    <item
+        android:id="@+id/smartFoldersFragment"
+        android:icon="@drawable/ic_library"
+        android:title="@string/library" />
+
+    <item
+        android:id="@+id/historyFragment"
         android:icon="@drawable/ic_downloads"
-        android:id="@+id/historyFragment"/>
+        android:title="@string/downloads" />
 
-    <item android:title="@string/more"
+    <item
+        android:id="@+id/moreFragment"
         android:icon="@drawable/ic_more"
-        android:id="@+id/moreFragment"/>
+        android:title="@string/more" />
 
-    <item android:title="@string/queue"
+    <item
+        android:id="@+id/downloadQueueMainFragment"
         android:icon="@drawable/baseline_downloading_24"
-        android:visible="true"
-        android:id="@+id/downloadQueueMainFragment"/>
+        android:title="@string/queue"
+        android:visible="false" />
 
-    <item android:title="@string/terminal"
+    <item
+        android:id="@+id/terminalActivity"
         android:icon="@drawable/ic_terminal"
-        android:visible="false"
-        android:id="@+id/terminalActivity"/>
+        android:title="@string/terminal"
+        android:visible="false" />
 </menu>

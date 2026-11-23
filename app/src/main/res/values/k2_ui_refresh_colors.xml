@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="k2_ui_background">#090B18</color>
+    <color name="k2_ui_surface">#11152A</color>
+    <color name="k2_ui_surface_high">#191F3B</color>
+    <color name="k2_ui_accent">#8A6CFF</color>
+    <color name="k2_ui_accent_container">#2A2455</color>
+    <color name="k2_ui_on_accent">#FFFFFF</color>
+    <color name="k2_ui_cyan">#52D7FF</color>
+    <color name="k2_ui_text_primary">#F6F5FF</color>
+    <color name="k2_ui_text_secondary">#A9B0CD</color>
+    <color name="k2_ui_outline">#293152</color>
+    <color name="k2_ui_shimmer_base">#1A203A</color>
+    <color name="k2_ui_shimmer_highlight">#2A3456</color>
+    <color name="k2_ui_nav_unselected">#A9B0CD</color>
+</resources>

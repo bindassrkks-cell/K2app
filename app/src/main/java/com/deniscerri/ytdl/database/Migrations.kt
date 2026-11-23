@@ -76,6 +76,10 @@ object Migrations {
         //add description to cookies
         Migration(25, 26) { database ->
             database.execSQL("ALTER TABLE cookies ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+        },
+
+        Migration(28, 29) { database ->
+            database.execSQL("CREATE TABLE IF NOT EXISTS `smart_folders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourceKey` TEXT NOT NULL, `sourceUrl` TEXT NOT NULL, `title` TEXT NOT NULL, `website` TEXT NOT NULL, `thumbnailUrl` TEXT NOT NULL, `videoCount` INTEGER NOT NULL, `itemsJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
         }
     )
 
