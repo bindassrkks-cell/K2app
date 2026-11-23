@@ -767,6 +767,25 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         }
     }
 
+    suspend fun prepareResultSnapshotsForProcessing(items: List<ResultItem>) = withContext(Dispatchers.IO) {
+        processingItems.value = true
+        try {
+            repository.deleteProcessing()
+            val prepared = items.take(10).mapIndexed { index, result ->
+                val downloadItem = createDownloadItemFromResult(
+                    result = result,
+                    givenType = getDownloadType(url = result.url)
+                )
+                downloadItem.status = DownloadRepository.Status.Processing.toString()
+                downloadItem.rowNumber = index + 1
+                downloadItem
+            }
+            if (prepared.isNotEmpty()) repository.insertAll(prepared)
+        } finally {
+            processingItems.value = false
+        }
+    }
+
     fun insertToProcessing(items: List<DownloadItem>)= viewModelScope.launch(Dispatchers.IO){
         repository.deleteProcessing()
         items.forEach{

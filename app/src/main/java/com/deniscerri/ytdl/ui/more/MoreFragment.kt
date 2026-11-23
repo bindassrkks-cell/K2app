@@ -83,7 +83,11 @@ class MoreFragment : Fragment() {
                                 }
 
         terminal.isVisible = !showingTerminal
-                
+
+        view.findViewById<TextView>(R.id.download_history).setOnClickListener {
+            findNavController().navigate(R.id.historyFragment)
+        }
+
         developerMode.setOnClickListener {
             developerOptionsLayout.isVisible = !developerOptionsLayout.isVisible
         }

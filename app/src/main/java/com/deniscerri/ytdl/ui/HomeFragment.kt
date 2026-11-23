@@ -58,8 +58,10 @@ import com.deniscerri.ytdl.database.viewmodel.DownloadCardViewModel
 import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.database.viewmodel.ResultViewModel
+import com.deniscerri.ytdl.database.viewmodel.SmartFolderViewModel
 import com.deniscerri.ytdl.ui.adapter.HomeAdapter
 import com.deniscerri.ytdl.ui.adapter.SearchSuggestionsAdapter
+import com.deniscerri.ytdl.ui.smartfolders.SmartFolderAdapter
 import com.deniscerri.ytdl.ui.more.cookies.WebViewActivity
 import com.deniscerri.ytdl.util.Extensions.enableFastScroll
 import com.deniscerri.ytdl.util.Extensions.isURL
@@ -107,6 +109,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private lateinit var downloadViewModel : DownloadViewModel
     private lateinit var historyViewModel : HistoryViewModel
     private lateinit var downloadCardViewModel : DownloadCardViewModel
+    private lateinit var smartFolderViewModel : SmartFolderViewModel
+    private lateinit var smartFolderAdapter : SmartFolderAdapter
 
     private var fragmentView: View? = null
     private var activity: Activity? = null
@@ -163,6 +167,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         historyViewModel = ViewModelProvider(this)[HistoryViewModel::class.java]
         downloadCardViewModel = ViewModelProvider(requireActivity())[DownloadCardViewModel::class.java]
         resultViewModel = ViewModelProvider(requireActivity())[ResultViewModel::class.java]
+        smartFolderViewModel = ViewModelProvider(requireActivity())[SmartFolderViewModel::class.java]
 
         downloadQueue = ArrayList()
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -215,6 +220,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         recyclerView?.layoutManager = GridLayoutManager(context, responsiveHomeSpanCount())
         recyclerView?.adapter = homeAdapter
         recyclerView?.enableFastScroll()
+
+        val recentFoldersSection = view.findViewById<View>(R.id.home_smart_folders_section)
+        val recentFoldersRecycler = view.findViewById<RecyclerView>(R.id.home_smart_folders_recycler)
+        smartFolderAdapter = SmartFolderAdapter(R.layout.item_smart_folder_horizontal) { folder ->
+            if (findNavController().currentDestination?.id == R.id.homeFragment) {
+                findNavController().navigate(
+                    R.id.smartFolderDetailFragment,
+                    bundleOf("folderId" to folder.id)
+                )
+            }
+        }
+        recentFoldersRecycler.layoutManager = LinearLayoutManager(context, RecyclerView.HORIZONTAL, false)
+        recentFoldersRecycler.adapter = smartFolderAdapter
+        view.findViewById<View>(R.id.home_smart_folders_view_all).setOnClickListener {
+            if (findNavController().currentDestination?.id == R.id.homeFragment) {
+                findNavController().navigate(R.id.smartFoldersFragment)
+            }
+        }
+        lifecycleScope.launch {
+            smartFolderViewModel.folders.collectLatest { folders ->
+                smartFolderAdapter.submitList(folders.take(6))
+                recentFoldersSection.isVisible = folders.isNotEmpty()
+            }
+        }
 
         searchSuggestionsAdapter = SearchSuggestionsAdapter(this, requireActivity())
         searchSuggestionsRecyclerView = view.findViewById(R.id.search_suggestions_recycler)
@@ -290,7 +319,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         if (inputQueries != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 resultViewModel.deleteAll()
-                resultViewModel.parseQueries(inputQueries!!) {}
+                parseAndSaveSources(inputQueries!!.toList())
                 inputQueries = null
             }
         }
@@ -425,15 +454,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     private fun showDirectUrlInputDialog() {
         val input = EditText(requireContext()).apply {
-            hint = "https://youtube.com/watch?v=..."
+            hint = getString(R.string.enter_media_url)
             setPadding(40, 30, 40, 30)
             checkClipboard()?.firstOrNull()?.let { setText(it) }
         }
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Enter Media URL")
+            .setTitle(R.string.analyze_url)
             .setView(input)
-            .setPositiveButton("Download") { _, _ ->
+            .setPositiveButton(R.string.analyze_url) { _, _ ->
                 val enteredUrl = input.text.toString().trim()
                 if (enteredUrl.isNotEmpty()) {
                     searchBar?.setText(enteredUrl)
@@ -697,31 +726,47 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     private fun startSearch() {
+        val queries = queryList.toList()
         lifecycleScope.launch(Dispatchers.IO) {
             resultViewModel.deleteAll()
-            if (sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command") {
-                if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()) {
+            if (queries.any { it.isURL() }) {
+                parseAndSaveSources(queries)
+            } else if (sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command") {
+                if (queries.size == 1 && Patterns.WEB_URL.matcher(queries.first()).matches()) {
                     if (sharedPreferences!!.getBoolean("download_card", true)) {
                         withContext(Dispatchers.Main) {
                             showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                                resultItem = downloadViewModel.createEmptyResultItem(queries.first()),
                                 type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                             )
                         }
                     } else {
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            result = downloadViewModel.createEmptyResultItem(queries.first()),
                             givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
                         )
                         downloadViewModel.queueDownloads(listOf(downloadItem))
                     }
                 } else {
-                    resultViewModel.parseQueries(queryList) {}
+                    resultViewModel.parseQueries(queries) {}
                 }
             } else {
-                resultViewModel.parseQueries(queryList) {}
+                resultViewModel.parseQueries(queries) {}
             }
         }
+    }
+
+    private suspend fun parseAndSaveSources(queries: List<String>) {
+        resultViewModel.parseQueriesWithSources(
+            queries,
+            onResult = {},
+            onSourceResult = { source, results ->
+                if (source.isURL() && sharedPreferences?.getBoolean("smart_folders_enabled", true) != false) {
+                    val snapshots = results.filterNotNull().distinctBy { it.url }
+                    smartFolderViewModel.replaceForSource(source, snapshots)
+                }
+            }
+        )
     }
 
     fun scrollToTop() {

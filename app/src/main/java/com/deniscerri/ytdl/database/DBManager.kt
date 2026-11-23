@@ -14,6 +14,7 @@ import com.deniscerri.ytdl.database.dao.LogDao
 import com.deniscerri.ytdl.database.dao.ObserveSourcesDao
 import com.deniscerri.ytdl.database.dao.ResultDao
 import com.deniscerri.ytdl.database.dao.SearchHistoryDao
+import com.deniscerri.ytdl.database.dao.SmartFolderDao
 import com.deniscerri.ytdl.database.dao.TerminalDao
 import com.deniscerri.ytdl.database.models.CommandTemplate
 import com.deniscerri.ytdl.database.models.CookieItem
@@ -22,6 +23,7 @@ import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.models.LogItem
 import com.deniscerri.ytdl.database.models.ResultItem
 import com.deniscerri.ytdl.database.models.SearchHistoryItem
+import com.deniscerri.ytdl.database.models.SmartFolder
 import com.deniscerri.ytdl.database.models.TemplateShortcut
 import com.deniscerri.ytdl.database.models.TerminalItem
 import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesItem
@@ -38,9 +40,10 @@ import com.deniscerri.ytdl.database.models.observeSources.ObserveSourcesItem
         CookieItem::class,
         LogItem::class,
         TerminalItem::class,
-        ObserveSourcesItem::class
+        ObserveSourcesItem::class,
+        SmartFolder::class
    ],
-    version = 28,
+    version = 29,
     autoMigrations = [
         AutoMigration (from = 1, to = 2),
         AutoMigration (from = 2, to = 3),
@@ -81,6 +84,7 @@ abstract class DBManager : RoomDatabase(){
     abstract val logDao: LogDao
     abstract val terminalDao: TerminalDao
     abstract val observeSourcesDao: ObserveSourcesDao
+    abstract val smartFolderDao: SmartFolderDao
 
     enum class SORTING{
         DESC, ASC

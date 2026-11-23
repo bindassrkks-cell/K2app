@@ -246,14 +246,26 @@
             </LinearLayout>
         </com.facebook.shimmer.ShimmerFrameLayout>
 
+        <include
+            android:id="@+id/home_smart_folders_section"
+            layout="@layout/home_smart_folders"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerViewHome"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:paddingHorizontal="10dp"
             android:paddingTop="4dp"
             android:paddingBottom="90dp"
-            android:clipToPadding="false" />
+            android:clipToPadding="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/home_smart_folders_section" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/queries_constraint"

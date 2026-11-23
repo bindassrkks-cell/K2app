@@ -41,6 +41,21 @@
             app:destination="@id/terminalActivity" />
     </fragment>
     <fragment
+        android:id="@+id/smartFoldersFragment"
+        android:name="com.deniscerri.ytdl.ui.smartfolders.SmartFoldersFragment"
+        android:label="@string/library"
+        tools:layout="@layout/fragment_smart_folders" />
+    <fragment
+        android:id="@+id/smartFolderDetailFragment"
+        android:name="com.deniscerri.ytdl.ui.smartfolders.SmartFolderDetailFragment"
+        android:label="@string/smart_folder"
+        tools:layout="@layout/fragment_smart_folder_detail">
+        <argument
+            android:name="folderId"
+            android:defaultValue="-1"
+            app:argType="long" />
+    </fragment>
+    <fragment
         android:id="@+id/historyFragment"
         android:name="com.deniscerri.ytdl.ui.downloads.HistoryFragment"
         android:label="@string/downloads"
